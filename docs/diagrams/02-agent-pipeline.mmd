@@ -1,0 +1,20 @@
+flowchart TB
+  BRIEF[User brief + OSM parcels] --> COORD[Coordinator qwen-plus]
+  COORD --> Z[Zoning agent]
+  COORD --> T[Transport agent]
+  COORD --> S[Sustainability agent]
+  COORD --> E[Economic agent]
+  Z --> MCP[MCP Zoning + Parcel]
+  T --> MCP
+  S --> MCP
+  E --> MCP
+  Z --> PROP[Shared-parcel proposals]
+  T --> PROP
+  S --> PROP
+  E --> PROP
+  PROP --> RULES[Rules engine conflicts]
+  RULES --> NEG[Negotiate / vote / formula / council]
+  NEG --> COMMIT[Commit plan]
+  COMMIT --> SCORE[scorePlan + impact + PDF]
+  COMMIT --> CIT[Citizen critiques]
+  SCORE --> MAP[Map SSE volumetric layers]

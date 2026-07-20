@@ -1,0 +1,25 @@
+sequenceDiagram
+  actor User
+  participant FE as Frontend
+  participant API as Backend API
+  participant Redis as Redis
+  participant MCP as MCP
+  participant Qwen as Qwen Cloud
+  participant OSM as Overpass
+  User->>FE: Select area
+  FE->>OSM: Fetch layers
+  OSM-->>FE: GeoJSON
+  User->>FE: Start commission
+  FE->>API: POST session
+  API->>Redis: save session
+  API->>Qwen: Coordinator decompose
+  Qwen-->>API: sub-goals
+  API->>Qwen: Domain agents + tools
+  API->>MCP: zoning / parcel RPC
+  MCP-->>API: tool results
+  Qwen-->>API: proposals
+  API->>API: Conflicts + negotiate
+  API->>Redis: update state
+  API-->>FE: SSE map events
+  API->>Qwen: Report + citizens
+  API-->>FE: Scores + certificate

@@ -1,0 +1,22 @@
+flowchart TB
+  subgraph Client[Browser Frontend]
+    UI[Next.js UI deck.gl MapLibre]
+    ZS[Zustand stores]
+    IDB[IndexedDB OSM cache]
+  end
+  subgraph SAS[Alibaba Cloud SAS]
+    NGX[Nginx reverse proxy]
+    NEXT[Cityloom Next.js API SSE]
+    REDIS[(Redis 7 sessions)]
+    MCPZ[MCP Zoning]
+    MCPP[MCP Parcel]
+    NGX --> NEXT
+    NEXT <--> REDIS
+    NEXT --> MCPZ
+    NEXT --> MCPP
+  end
+  QWEN[Qwen Cloud DashScope]
+  OSM[OpenStreetMap Overpass]
+  UI --> NGX
+  NEXT -->|server-side API key| QWEN
+  UI -.-> OSM

@@ -175,24 +175,111 @@ mediation history, token ledger in Plan Score, council vote on final-round ties.
 
 ## Architecture
 
+Submission diagrams (PNG) live under [`docs/diagrams/`](./docs/diagrams/).  
+Sources are also available as Mermaid (`.mmd`) for editing.
+
+### 1. System architecture — frontend, backend, Qwen Cloud, data
+
+How the browser UI, Alibaba Cloud host (Nginx + Docker), Redis, MCP, and
+**Qwen Cloud (DashScope)** connect. LLM keys never leave the server.
+
+![Cityloom system architecture](./docs/diagrams/01-system-architecture.png)
+
+| Layer | Components |
+|-------|------------|
+| **Frontend** | Next.js UI, deck.gl / MapLibre, Zustand, IndexedDB OSM cache |
+| **Edge / host** | Alibaba **Simple Application Server** · Nginx · Docker Compose |
+| **Backend** | App Router API + SSE · Redis sessions · MCP zoning/parcel |
+| **AI** | **Qwen Cloud** via OpenAI-compatible DashScope (`qwen-turbo` / `qwen-plus`) |
+| **Map data** | OpenStreetMap Overpass (client + cache) |
+
 ```mermaid
-flowchart LR
-  User[User brief] --> Coord[Coordinator Qwen]
-  Coord --> Z[Zoning]
-  Coord --> T[Transport]
-  Coord --> S[Sustainability]
-  Coord --> E[Economic]
-  Z --> MCP[Zoning + Parcel MCP]
+flowchart TB
+  subgraph Client[Browser Frontend]
+    UI[Next.js UI · deck.gl MapLibre]
+    ZS[Zustand stores]
+    IDB[IndexedDB OSM cache]
+  end
+  subgraph SAS[Alibaba Cloud SAS]
+    NGX[Nginx reverse proxy]
+    NEXT[Cityloom Next.js API + SSE]
+    REDIS[(Redis 7 sessions)]
+    MCPZ[MCP Zoning]
+    MCPP[MCP Parcel]
+    NGX --> NEXT
+    NEXT <--> REDIS
+    NEXT --> MCPZ
+    NEXT --> MCPP
+  end
+  QWEN[Qwen Cloud · DashScope]
+  OSM[OpenStreetMap · Overpass]
+  UI -->|HTTPS| NGX
+  NEXT -->|server-side API key| QWEN
+  UI -.-> OSM
+```
+
+### 2. Multi-agent pipeline (Qwen Cloud)
+
+Coordinator decomposes the brief; four specialists call **MCP tools**, propose
+on **shared parcels**, then negotiate geometric conflicts.
+
+![Cityloom multi-agent pipeline](./docs/diagrams/02-agent-pipeline.png)
+
+```mermaid
+flowchart TB
+  BRIEF[User brief + OSM parcels] --> COORD[Coordinator qwen-plus]
+  COORD --> Z[Zoning agent]
+  COORD --> T[Transport agent]
+  COORD --> S[Sustainability agent]
+  COORD --> E[Economic agent]
+  Z --> MCP[MCP Zoning + Parcel]
   T --> MCP
   S --> MCP
   E --> MCP
-  Z --> Rules[Rules engine]
-  T --> Rules
-  S --> Rules
-  E --> Rules
-  Rules --> Neg[Negotiate / vote / formula]
-  Neg --> Map[Volumetric map + event log]
-  Map --> Score[scorePlan + impact + PDF]
+  Z --> PROP[Shared-parcel proposals]
+  T --> PROP
+  S --> PROP
+  E --> PROP
+  PROP --> RULES[Rules engine conflicts]
+  RULES --> NEG[Negotiate / vote / formula / council]
+  NEG --> COMMIT[Commit plan]
+  COMMIT --> SCORE[scorePlan + impact + PDF]
+  COMMIT --> CIT[Citizen critiques]
+  SCORE --> MAP[Map SSE volumetric layers]
+```
+
+### 3. Runtime data flow (request path)
+
+End-to-end path of a commission: area select → Qwen + MCP → conflicts → SSE map → scores.
+
+![Cityloom runtime data flow](./docs/diagrams/03-data-flow.png)
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant FE as Frontend
+  participant API as Backend API
+  participant Redis as Redis
+  participant MCP as MCP
+  participant Qwen as Qwen Cloud
+  participant OSM as Overpass
+  User->>FE: Select area
+  FE->>OSM: Fetch layers
+  OSM-->>FE: GeoJSON
+  User->>FE: Start commission
+  FE->>API: POST session
+  API->>Redis: save session
+  API->>Qwen: Coordinator decompose
+  Qwen-->>API: sub-goals
+  API->>Qwen: Domain agents + tools
+  API->>MCP: zoning / parcel RPC
+  MCP-->>API: tool results
+  Qwen-->>API: proposals
+  API->>API: Conflicts + negotiate
+  API->>Redis: update state
+  API-->>FE: SSE map events
+  API->>Qwen: Report + citizens
+  API-->>FE: Scores + certificate
 ```
 
 **Notes**
@@ -202,7 +289,8 @@ flowchart LR
 - **Adjacency:** grid-accelerated `lib/geo/adjacency.ts`.  
 - **Metrics:** site brief and `scorePlan` share derived / POI formulas; claims go through MCP + grounding.  
 - **Archives:** finished plan stories in browser `localStorage` (≤20).  
-- **Server sessions:** Redis write-through (`redisSessionStore`) behind `sessionManager`; in-memory if Redis is offline.
+- **Server sessions:** Redis write-through (`redisSessionStore`) behind `sessionManager`; in-memory if Redis is offline.  
+- **Diagrams:** regenerate PNG sources under `docs/diagrams/*.mmd` if the stack changes.
 
 ---
 
