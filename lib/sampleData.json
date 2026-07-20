@@ -1,0 +1,89 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1001,
+      "properties": { "id": "1001", "type": "commercial", "height": 30, "name": "Shibuya Scramble Square" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.701, 35.658], [139.703, 35.658], [139.703, 35.66], [139.701, 35.66], [139.701, 35.658]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1002,
+      "properties": { "id": "1002", "type": "commercial", "height": 25, "name": "Shibuya 109" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.698, 35.659], [139.6995, 35.659], [139.6995, 35.6605], [139.698, 35.6605], [139.698, 35.659]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1003,
+      "properties": { "id": "1003", "type": "park", "height": 0, "name": "Miyashita Park" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.698, 35.6615], [139.7005, 35.6615], [139.7005, 35.663], [139.698, 35.663], [139.698, 35.6615]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1004,
+      "properties": { "id": "1004", "type": "commercial", "height": 20, "name": "Shibuya Hikarie" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.702, 35.6605], [139.704, 35.6605], [139.704, 35.662], [139.702, 35.662], [139.702, 35.6605]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1005,
+      "properties": { "id": "1005", "type": "residential", "height": 15, "name": "Shibuya Residential Block A" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.696, 35.657], [139.698, 35.657], [139.698, 35.6585], [139.696, 35.6585], [139.696, 35.657]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1006,
+      "properties": { "id": "1006", "type": "residential", "height": 12, "name": "Shibuya Residential Block B" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.695, 35.6585], [139.697, 35.6585], [139.697, 35.66], [139.695, 35.66], [139.695, 35.6585]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1007,
+      "properties": { "id": "1007", "type": "road", "height": 0, "name": "Meiji Dori" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.696, 35.656], [139.697, 35.656], [139.697, 35.664], [139.696, 35.664], [139.696, 35.656]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1008,
+      "properties": { "id": "1008", "type": "road", "height": 0, "name": "Koen Dori" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.694, 35.6605], [139.695, 35.6605], [139.705, 35.6605], [139.705, 35.6615], [139.694, 35.6615], [139.694, 35.6605]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1009,
+      "properties": { "id": "1009", "type": "commercial", "height": 18, "name": "Shibuya Mark City" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.6985, 35.657], [139.700, 35.657], [139.700, 35.6585], [139.6985, 35.6585], [139.6985, 35.657]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1010,
+      "properties": { "id": "1010", "type": "park", "height": 0, "name": "Shibuya River Green Space" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.704, 35.662], [139.7055, 35.662], [139.7055, 35.6635], [139.704, 35.6635], [139.704, 35.662]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1011,
+      "properties": { "id": "1011", "type": "civic", "height": 8, "name": "Shibuya Ward Office" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.697, 35.663], [139.699, 35.663], [139.699, 35.6645], [139.697, 35.6645], [139.697, 35.663]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1012,
+      "properties": { "id": "1012", "type": "commercial", "height": 22, "name": "Shibuya Station Building" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.6995, 35.6595], [139.7015, 35.6595], [139.7015, 35.661], [139.6995, 35.661], [139.6995, 35.6595]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1013,
+      "properties": { "id": "1013", "type": "empty", "height": 0, "name": "Vacant Lot" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.6955, 35.661], [139.697, 35.661], [139.697, 35.6625], [139.6955, 35.6625], [139.6955, 35.661]]] }
+    },
+    {
+      "type": "Feature",
+      "id": 1014,
+      "properties": { "id": "1014", "type": "empty", "height": 0, "name": "Future Development Site" },
+      "geometry": { "type": "Polygon", "coordinates": [[[139.702, 35.656], [139.704, 35.656], [139.704, 35.6575], [139.702, 35.6575], [139.702, 35.656]]] }
+    }
+  ]
+}
