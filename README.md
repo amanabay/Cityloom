@@ -21,6 +21,19 @@ is an event in the transcript and replay.
 
 ---
 
+## Live demo
+
+| | |
+|---|---|
+| **App** | **[http://cityloom.duckdns.org](http://cityloom.duckdns.org)** |
+| **Health** | [http://cityloom.duckdns.org/api/health](http://cityloom.duckdns.org/api/health) |
+| **Host** | Alibaba Cloud Simple Application Server (Docker + Nginx + Redis) |
+
+Open the app link, pick a quick-pick neighborhood, and run a commission.
+Expect cold starts and Overpass rate limits on first load of a new area.
+
+---
+
 ## Features
 
 - **Real footprints** — ingest OSM buildings, streets, parks, transit, and POIs for a drawn or quick-picked study area  
@@ -222,21 +235,22 @@ docker-compose.dev.yml  # Local: Redis + MCP only (Next runs on host)
 
 ## Deployment (Alibaba Cloud)
 
+**Public instance:** [http://cityloom.duckdns.org](http://cityloom.duckdns.org)
+(DuckDNS → SAS public IP; Nginx reverse proxy to the app).
+
 **Recommended host:** [Simple Application Server (SAS)](./docs/SIMPLE_APPLICATION_SERVER.md)
-— subscription plan, Ubuntu + Docker; optional Caddy/Nginx on ports 80/443
-(defaults open on SAS). Full ECS also works. LLM traffic uses **Qwen /
-DashScope** (`dashscope-intl.aliyuncs.com`) from the server only.
+— subscription plan, Ubuntu + Docker + Nginx on ports 80/443. Full ECS also
+works. LLM traffic uses **Qwen / DashScope** (`dashscope-intl.aliyuncs.com`)
+from the server only.
 
 | Doc | Purpose |
 |-----|---------|
 | [`docs/ALIBABA_CLOUD_PROOF.md`](./docs/ALIBABA_CLOUD_PROOF.md) | **Hackathon form link** — code proof of Alibaba services + APIs |
-| [`docs/SIMPLE_APPLICATION_SERVER.md`](./docs/SIMPLE_APPLICATION_SERVER.md) | **Step-by-step SAS deploy** (coupon-friendly) |
+| [`docs/SIMPLE_APPLICATION_SERVER.md`](./docs/SIMPLE_APPLICATION_SERVER.md) | **Step-by-step SAS deploy** (Nginx, firewall, Docker) |
 | [`DEPLOYMENT.md`](./DEPLOYMENT.md) | ECS-oriented deploy notes |
 | [`DOCKER_DEPLOYMENT.md`](./DOCKER_DEPLOYMENT.md) | Full Docker / Compose pipeline |
 
 Compose boots **Redis → MCP → app**. `GET /api/health` reports app + Redis.
-Video-only: deploy once, record SAS console + public IP + health curl, then
-**stop the instance** to save credit.
 
 ---
 
