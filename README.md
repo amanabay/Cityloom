@@ -344,5 +344,5 @@ Compose boots **Redis → MCP → app**. `GET /api/health` reports app + Redis.
 
 ## License
 
-[MIT](./LICENSE) © 2026 Aman. See also `NOTICE` for third-party notes
+[MIT](./LICENSE) © 2026 Amanuel Abay. See also `NOTICE` for third-party notes
 (OpenStreetMap data is © OSM contributors, ODbL).
