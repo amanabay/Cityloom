@@ -397,7 +397,11 @@ function handleEvent(event: SSESessionEvent, sinks: NegotiationSessionSinks) {
 
     case "agent_proposals": {
       const { agent, proposals: agentProps, rationale, groundingStats } = event.data;
-      const aggCitations: Array<{ tool: string; parameters: Record<string, unknown>; returned_value: string }> = [];
+      const aggCitations: Array<{
+        tool: string;
+        parameters: Record<string, unknown>;
+        returned_value: string | number | boolean | null;
+      }> = [];
       let anyWarning = false;
       for (const p of agentProps) {
         if (p.grounding_warning) anyWarning = true;
@@ -423,7 +427,10 @@ function handleEvent(event: SSESessionEvent, sinks: NegotiationSessionSinks) {
           .map((p) => {
             const cites = p.cited_mcp_calls
               .slice(0, 2)
-              .map((c: { tool: string; returned_value: string }) => `${c.tool}=${c.returned_value.slice(0, 30)}`)
+              .map((c) => {
+                const val = String(c.returned_value ?? "").slice(0, 30);
+                return `${c.tool}=${val}`;
+              })
               .join("; ");
             const flag = p.grounding_warning ? " ⚠ grounding" : "";
             return `- Parcel ${p.parcel_id}: ${p.action} ($${p.budget_impact})${flag}${cites ? ` [${cites}]` : ""}`;

@@ -247,9 +247,9 @@ export default function ChatPanel({ feed, conflicts }: ChatPanelProps) {
                                     borderColor: "rgba(214, 162, 76, 0.55)",
                                   }
                             }
-                            title={`${c.tool}(${JSON.stringify(c.parameters)}) → ${c.returned_value}`}
+                            title={`${c.tool}(${JSON.stringify(c.parameters)}) → ${String(c.returned_value ?? "")}`}
                           >
-                            {c.returned_value.slice(0, 24)}
+                            {String(c.returned_value ?? "").slice(0, 24)}
                             <span className="text-muted">← {c.tool}</span>
                           </span>
                         ))}

@@ -36,7 +36,7 @@ export interface FeedItem {
   cited_mcp_calls?: Array<{
     tool: string;
     parameters: Record<string, unknown>;
-    returned_value: string;
+    returned_value: string | number | boolean | null;
   }>;
   /** True if validate_grounding flagged the underlying proposal. */
   grounding_warning?: boolean;
