@@ -1,0 +1,69 @@
+# docker-compose.dev.yml — Local development overlay.
+#
+# Usage (recommended day-to-day):
+#   npm run dev:infra          # start Redis + MCP once (rebuild only if needed)
+#   npm run dev                # Next.js with HMR — restart this freely
+#
+# One-shot (infra + Next):
+#   npm run dev:all
+#
+# Force MCP image rebuild after changing Dockerfile.mcp / package-lock:
+#   npm run dev:mcp:rebuild
+#
+# This file only runs Redis and the MCP servers. The Next.js app runs
+# locally via `npm run dev` so you get HMR / fast refresh.
+#
+# Important: do NOT use pull_policy: build here — that rebuilt MCP images
+# (and re-ran npm install inside Docker) on every `up`, taking many minutes.
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: cityloom-redis-dev
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  mcp-zoning:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+      args:
+        MCP_SERVER: zoning
+    image: cityloom-mcp-zoning:dev
+    # Only build if the image is missing — not on every up.
+    pull_policy: missing
+    container_name: cityloom-mcp-zoning-dev
+    ports:
+      - "3101:3101"
+    environment:
+      - MCP_HOST=0.0.0.0
+      - MCP_ZONING_PORT=3101
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  mcp-parcel:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+      args:
+        MCP_SERVER: parcel
+    image: cityloom-mcp-parcel:dev
+    pull_policy: missing
+    container_name: cityloom-mcp-parcel-dev
+    ports:
+      - "3102:3102"
+    environment:
+      - MCP_HOST=0.0.0.0
+      - MCP_PARCEL_PORT=3102
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy

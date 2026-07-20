@@ -1,0 +1,50 @@
+{
+  "name": "citylom",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "dev:redis": "docker compose -f docker-compose.dev.yml up -d redis",
+    "dev:mcp": "docker compose -f docker-compose.dev.yml up -d mcp-zoning mcp-parcel",
+    "dev:mcp:rebuild": "docker compose -f docker-compose.dev.yml build mcp-zoning mcp-parcel && docker compose -f docker-compose.dev.yml up -d mcp-zoning mcp-parcel",
+    "dev:infra": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:all": "docker compose -f docker-compose.dev.yml up -d && next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test lib/agent/rules_engine.test.ts lib/agent/validate_grounding.test.ts lib/agent/negotiation.test.ts lib/agent/handPlace.test.ts lib/agent/costEstimator.test.ts lib/agent/changeCap.test.ts lib/agent/transportRationale.test.ts lib/geo/contestedness.test.ts lib/geo/buildingClassification.test.ts lib/llm/jsonRepair.test.ts lib/benchmark/runHarness.test.ts lib/geo/adjacency.test.ts components/map/certificate.test.ts components/map/colorPalette.test.ts lib/benchmark/impactSummary.test.ts lib/benchmark/score.test.ts components/map/volumetricConflict.diag.test.ts lib/geo/siteBrief.test.ts",
+    "benchmark": "tsx scripts/run-benchmark.ts",
+    "check:qwen": "tsx scripts/check-qwen.ts"
+  },
+  "dependencies": {
+    "@deck.gl/core": "^9.3.6",
+    "@deck.gl/geo-layers": "^9.3.6",
+    "@deck.gl/layers": "^9.3.6",
+    "@deck.gl/react": "^9.3.6",
+    "@turf/turf": "^7.3.5",
+    "@types/geojson": "^7946.0.16",
+    "fflate": "^0.8.3",
+    "maplibre-gl": "^5.24.0",
+    "next": "16.2.10",
+    "openai": "^6.45.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-map-gl": "^8.1.1",
+    "react-markdown": "^10.1.0",
+    "redis": "^6.1.0",
+    "remark-gfm": "^4.0.1",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.10",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.1",
+    "typescript": "^5"
+  }
+}

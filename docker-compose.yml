@@ -1,0 +1,95 @@
+# docker-compose for local parity with the Alibaba Cloud deployment.
+# Use this to smoke-test the image locally before pushing to ACR.
+#
+# Usage:
+#   docker compose up --build
+#   Open http://localhost:3000
+#
+# Services:
+#   cityloom    — Next.js app (listens on :3000)
+#   mcp-zoning  — Zoning Code MCP server (listens on :3101)
+#   mcp-parcel  — Parcel Data MCP server (listens on :3102)
+#   redis       — Redis session store (listens on :6379)
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: cityloom-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mcp-zoning:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+      args:
+        MCP_SERVER: zoning
+    image: cityloom-mcp-zoning:latest
+    container_name: cityloom-mcp-zoning
+    ports:
+      - "3101:3101"
+    environment:
+      - MCP_HOST=0.0.0.0
+      - MCP_ZONING_PORT=3101
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  mcp-parcel:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+      args:
+        MCP_SERVER: parcel
+    image: cityloom-mcp-parcel:latest
+    container_name: cityloom-mcp-parcel
+    ports:
+      - "3102:3102"
+    environment:
+      - MCP_HOST=0.0.0.0
+      - MCP_PARCEL_PORT=3102
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  cityloom:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cityloom:latest
+    container_name: cityloom
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - MCP_ZONING_HOST=mcp-zoning
+      - MCP_PARCEL_HOST=mcp-parcel
+      - MCP_ZONING_PORT=3101
+      - MCP_PARCEL_PORT=3102
+      - REDIS_URL=redis://redis:6379
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      mcp-zoning:
+        condition: service_started
+      mcp-parcel:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
