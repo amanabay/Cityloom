@@ -14,7 +14,7 @@
 // Sessions are cleaned up via TTL (30 min after creation).
 
 import { EventEmitter } from "events";
-import type { Parcel } from "@/lib/all_types";
+import type { McpCitation, Parcel } from "@/lib/all_types";
 import { saveSession, loadSession, deleteSession } from "./redisSessionStore";
 
 // ── Event types streamed to the client via SSE ──────────────────────────
@@ -29,11 +29,7 @@ export interface SSEProposalEvent {
     budget_impact: number;
     rationale: string;
     grounding_warning?: boolean;
-    cited_mcp_calls: Array<{
-      tool: string;
-      parameters: Record<string, unknown>;
-      returned_value: string;
-    }>;
+    cited_mcp_calls: McpCitation[];
   }>;
   rationale: string;
   groundingStats: { clean: number; warned: number };
