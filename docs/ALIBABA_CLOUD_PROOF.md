@@ -17,6 +17,9 @@ specific code path below) in the hackathon form field:
 | Evidence in the **code repo** | This doc + source files linked below (public GitHub) |
 | Demo is video-only | Deploy once; record SAS console + public IP + `/api/health`; link this file |
 
+**Live URL:** [http://cityloom.duckdns.org](http://cityloom.duckdns.org)  
+**Health:** [http://cityloom.duckdns.org/api/health](http://cityloom.duckdns.org/api/health)
+
 **Primary deploy path (subscription SAS):**  
 [SIMPLE_APPLICATION_SERVER.md](./SIMPLE_APPLICATION_SERVER.md) — Ubuntu system image, Docker, Nginx.
 
