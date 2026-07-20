@@ -1,0 +1,9 @@
+Cityloom
+Copyright (c) 2026 Aman
+
+This project is licensed under the MIT License. See the LICENSE file for the
+full text.
+
+Third-party npm dependencies retain their own licenses as declared in
+package-lock.json / node_modules. Map and place data from OpenStreetMap is
+© OpenStreetMap contributors (ODbL).
