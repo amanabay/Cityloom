@@ -83,7 +83,8 @@ export interface Event {
 export interface McpCitation {
   tool: string;
   parameters: Record<string, unknown>;
-  returned_value: string;
+  /** LLM may emit string or number — grounding coerces before compare. */
+  returned_value: string | number | boolean | null;
 }
 
 /** A recorded MCP request/response pair used by validate_grounding to
