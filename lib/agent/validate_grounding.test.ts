@@ -77,6 +77,25 @@ describe("matchCitation", () => {
       false
     );
   });
+
+  it("accepts numeric returned_value without throwing", () => {
+    const ledger = [
+      rec("get_height_limits", { parcel_id: "p1" }, { max_height: 40 }),
+    ];
+    assert.equal(
+      matchCitation(
+        {
+          tool: "get_height_limits",
+          parameters: { parcel_id: "p1" },
+          // LLM often emits a number, not a string
+          returned_value: 40 as unknown as string,
+        },
+        ledger,
+        "p1"
+      ),
+      true
+    );
+  });
 });
 
 describe("validateGrounding", () => {

@@ -29,18 +29,39 @@ function normalizeValue(v: unknown): string {
 /**
  * True if the citation's returned_value appears in the ledger response
  * (as a substring of the normalized JSON/string form).
+ *
+ * LLMs often return numbers (40) or objects instead of strings — never call
+ * .trim() on the raw value without coercing first.
  */
-function valueMatchesResponse(returnedValue: string, response: unknown): boolean {
-  const needle = normalizeValue(returnedValue);
+function valueMatchesResponse(
+  returnedValue: unknown,
+  response: unknown
+): boolean {
+  const asString =
+    returnedValue == null
+      ? ""
+      : typeof returnedValue === "string"
+        ? returnedValue
+        : typeof returnedValue === "number" || typeof returnedValue === "boolean"
+          ? String(returnedValue)
+          : (() => {
+              try {
+                return JSON.stringify(returnedValue);
+              } catch {
+                return String(returnedValue);
+              }
+            })();
+
+  const needle = normalizeValue(asString);
   if (!needle) return false;
   const hay = normalizeValue(response);
   if (hay.includes(needle)) return true;
 
   // Also accept numeric equality when citation is "40" and response has max_height: 40
-  if (response && typeof response === "object") {
+  if (response && typeof response === "object" && !Array.isArray(response)) {
     for (const v of Object.values(response as Record<string, unknown>)) {
       if (normalizeValue(v) === needle) return true;
-      if (typeof v === "number" && String(v) === returnedValue.trim()) return true;
+      if (typeof v === "number" && String(v) === asString.trim()) return true;
     }
   }
   return false;
@@ -128,13 +149,20 @@ export function applyGroundingToProposals(
   let clean = 0;
   let warned = 0;
   const out = proposals.map((p) => {
-    const result = validateGrounding(p, ledger);
-    if (result.ok) {
-      clean++;
-      return { ...p, grounding_warning: false };
+    try {
+      const result = validateGrounding(p, ledger);
+      if (result.ok) {
+        clean++;
+        return { ...p, grounding_warning: false };
+      }
+      warned++;
+      return { ...p, grounding_warning: true };
+    } catch (err) {
+      // Never let grounding crash a domain agent mid-session
+      console.warn("[grounding] validate threw — marking warned", err);
+      warned++;
+      return { ...p, grounding_warning: true };
     }
-    warned++;
-    return { ...p, grounding_warning: true };
   });
   return { proposals: out, clean, warned };
 }
