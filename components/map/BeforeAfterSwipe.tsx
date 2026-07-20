@@ -24,6 +24,10 @@ import {
 } from "./constants";
 import DiffMapLegend from "./DiffMapLegend";
 import DiffHoverCard, { type DiffHoverState } from "./DiffHoverCard";
+import {
+  sanitizePolygonGeometry,
+  safeElevation,
+} from "@/lib/geo/sanitizeGeometry";
 
 interface CommittedProposal {
   agent: string;
@@ -161,20 +165,28 @@ export default function BeforeAfterSwipe({
 
   const beforeLayer = useMemo(() => {
     if (originalParcels.length === 0) return null;
+    const features = originalParcels
+      .map((p) => {
+        const geometry = sanitizePolygonGeometry(p.geometry);
+        if (!geometry) return null;
+        return {
+          type: "Feature" as const,
+          geometry,
+          properties: {
+            id: p.id,
+            type: p.type,
+            height: safeElevation(p.height, 2),
+            kind: "diff_parcel",
+            changed: false,
+            side: "before",
+          },
+        };
+      })
+      .filter((f): f is NonNullable<typeof f> => f != null);
+    if (features.length === 0) return null;
     return new GeoJsonLayer({
       id: "diff-before-parcels",
-      data: originalParcels.map((p) => ({
-        type: "Feature",
-        geometry: p.geometry,
-        properties: {
-          id: p.id,
-          type: p.type,
-          height: p.height,
-          kind: "diff_parcel",
-          changed: false,
-          side: "before",
-        },
-      })),
+      data: features,
       extruded: true,
       filled: true,
       stroked: true,
@@ -201,6 +213,19 @@ export default function BeforeAfterSwipe({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const layers: any[] = [];
 
+    const featureOf = (
+      p: Parcel,
+      props: Record<string, unknown>
+    ) => {
+      const geometry = sanitizePolygonGeometry(p.geometry);
+      if (!geometry) return null;
+      return {
+        type: "Feature" as const,
+        geometry,
+        properties: props,
+      };
+    };
+
     // Unchanged: keep full footprint silhouettes (type-tinted mute) so the
     // plan side still shows the whole neighborhood — not only deltas.
     const unchanged = originalParcels.filter((p) => {
@@ -208,76 +233,83 @@ export default function BeforeAfterSwipe({
       return !c?.changed;
     });
     if (unchanged.length > 0) {
-      layers.push(
-        new GeoJsonLayer({
-          id: "diff-after-unchanged",
-          data: unchanged.map((p) => ({
-            type: "Feature",
-            geometry: p.geometry,
-            properties: {
-              id: p.id,
-              type: p.type,
-              // Keep nearly full height so they read as buildings, not ground
-              height: Math.max(2, (p.height ?? 4) * 0.85),
-              kind: "diff_parcel",
-              changed: false,
-              side: "after",
+      const data = unchanged
+        .map((p) =>
+          featureOf(p, {
+            id: p.id,
+            type: p.type,
+            height: Math.max(2, safeElevation(p.height, 4) * 0.85),
+            kind: "diff_parcel",
+            changed: false,
+            side: "after",
+          })
+        )
+        .filter((f): f is NonNullable<typeof f> => f != null);
+      if (data.length > 0) {
+        layers.push(
+          new GeoJsonLayer({
+            id: "diff-after-unchanged",
+            data,
+            extruded: true,
+            filled: true,
+            stroked: true,
+            pickable: true,
+            autoHighlight: true,
+            wireframe: false,
+            getElevation: (d: { properties: { height: number } }) =>
+              d.properties.height,
+            getFillColor: (d: { properties: { type: string } }) =>
+              parcelFillDiffUnchanged(d.properties.type, 155),
+            getLineColor: [140, 155, 175, 120] as [
+              number,
+              number,
+              number,
+              number,
+            ],
+            getLineWidth: 1,
+            lineWidthUnits: "pixels",
+            updateTriggers: {
+              getFillColor: [originalParcels, committedProposals],
+              getElevation: [originalParcels, committedProposals],
             },
-          })),
-          extruded: true,
-          filled: true,
-          stroked: true,
-          pickable: true,
-          autoHighlight: true,
-          wireframe: false,
-          getElevation: (d: { properties: { height: number } }) =>
-            d.properties.height,
-          getFillColor: (d: { properties: { type: string } }) =>
-            parcelFillDiffUnchanged(d.properties.type, 155),
-          getLineColor: [140, 155, 175, 120] as [
-            number,
-            number,
-            number,
-            number,
-          ],
-          getLineWidth: 1,
-          lineWidthUnits: "pixels",
-          updateTriggers: {
-            getFillColor: [originalParcels, committedProposals],
-            getElevation: [originalParcels, committedProposals],
-          },
-        })
-      );
+          })
+        );
+      }
     }
 
     // Changed: full sat land-use + green outline + lift
     const changed = originalParcels.filter((p) => committedMap.get(p.id)?.changed);
     if (changed.length > 0) {
+      const data = changed
+        .map((p) => {
+          const committed = committedMap.get(p.id)!;
+          const proposedType = committed.proposed_type ?? p.type;
+          const proposedHeight = safeElevation(
+            committed.proposed_height ?? p.height,
+            4
+          );
+          return featureOf(p, {
+            id: p.id,
+            type: proposedType,
+            height: proposedHeight + CHANGED_PARCEL_LIFT_M,
+            kind: "diff_parcel",
+            changed: true,
+            side: "after",
+            agent: committed.agent,
+            from_type: p.type,
+            to_type: proposedType,
+            from_h: p.height,
+            to_h: proposedHeight,
+          });
+        })
+        .filter((f): f is NonNullable<typeof f> => f != null);
+      if (data.length === 0) {
+        /* skip */
+      } else {
       layers.push(
         new GeoJsonLayer({
           id: "diff-after-changed",
-          data: changed.map((p) => {
-            const committed = committedMap.get(p.id)!;
-            const proposedType = committed.proposed_type ?? p.type;
-            const proposedHeight = committed.proposed_height ?? p.height;
-            return {
-              type: "Feature",
-              geometry: p.geometry,
-              properties: {
-                id: p.id,
-                type: proposedType,
-                height: proposedHeight + CHANGED_PARCEL_LIFT_M,
-                kind: "diff_parcel",
-                changed: true,
-                side: "after",
-                agent: committed.agent,
-                from_type: p.type,
-                to_type: proposedType,
-                from_h: p.height,
-                to_h: proposedHeight,
-              },
-            };
-          }),
+          data,
           extruded: true,
           filled: true,
           stroked: true,
@@ -298,6 +330,7 @@ export default function BeforeAfterSwipe({
           },
         })
       );
+      }
 
       // Compact always-visible labels (top-N by significance)
       const labelData = changed
@@ -427,7 +460,17 @@ export default function BeforeAfterSwipe({
     }
   }, []);
 
-  if (originalParcels.length === 0) return null;
+  if (originalParcels.length === 0) {
+    return (
+      <div
+        className="absolute inset-0 flex items-center justify-center bg-background/80 text-sm text-muted border border-border"
+        style={{ zIndex: Z.LAYERS_ABOVE }}
+      >
+        Difference map needs parcel geometry from this session. Return to{" "}
+        <strong className="text-foreground mx-1">Plan</strong> or re-run a commission.
+      </div>
+    );
+  }
 
   const sharedView = { ...viewState };
   const onVs = onViewStateChange

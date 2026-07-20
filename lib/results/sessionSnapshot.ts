@@ -59,30 +59,44 @@ export interface PlanResultsSnapshot {
 
 export function savePlanResults(snap: PlanResultsSnapshot): void {
   if (typeof window === "undefined") return;
+
+  // Prefer a slim payload so hosted browsers don't hit quota and silently drop
+  // the archive (plan story then shows "not found").
+  const slim: PlanResultsSnapshot = {
+    ...snap,
+    report: snap.report ? snap.report.slice(0, 12000) : null,
+    commissionStory: (snap.commissionStory ?? []).slice(0, 24),
+    committed: (snap.committed ?? []).slice(0, 500),
+    originalParcels: (snap.originalParcels ?? []).slice(0, 800),
+  };
+
   try {
-    const raw = JSON.stringify(snap);
-    sessionStorage.setItem(KEY_PREFIX + snap.sessionId, raw);
-    sessionStorage.setItem(KEY_PREFIX + "latest", snap.sessionId);
-    // Also archive in localStorage so “New session” can keep prior plans
-    try {
-      localStorage.setItem(KEY_PREFIX + snap.sessionId, raw);
-      const list = listArchivedSessions();
-      const next = [
-        {
-          sessionId: snap.sessionId,
-          areaName: snap.areaName,
-          brief: snap.brief.slice(0, 120),
-          createdAt: snap.createdAt,
-          scoreAfter: snap.impact?.scoreAfter ?? snap.multiagentScore?.total_score ?? null,
-        },
-        ...list.filter((e) => e.sessionId !== snap.sessionId),
-      ].slice(0, 20);
-      localStorage.setItem(ARCHIVE_KEY, JSON.stringify(next));
-    } catch {
-      /* localStorage full — sessionStorage still holds this tab */
-    }
-  } catch {
-    /* quota */
+    const raw = JSON.stringify(slim);
+    sessionStorage.setItem(KEY_PREFIX + slim.sessionId, raw);
+    sessionStorage.setItem(KEY_PREFIX + "latest", slim.sessionId);
+  } catch (err) {
+    console.warn("[plan-results] sessionStorage save failed", err);
+  }
+
+  // Also archive in localStorage so “New session” / new tabs can open the story
+  try {
+    const raw = JSON.stringify(slim);
+    localStorage.setItem(KEY_PREFIX + slim.sessionId, raw);
+    const list = listArchivedSessions();
+    const next = [
+      {
+        sessionId: slim.sessionId,
+        areaName: slim.areaName,
+        brief: slim.brief.slice(0, 120),
+        createdAt: slim.createdAt,
+        scoreAfter:
+          slim.impact?.scoreAfter ?? slim.multiagentScore?.total_score ?? null,
+      },
+      ...list.filter((e) => e.sessionId !== slim.sessionId),
+    ].slice(0, 20);
+    localStorage.setItem(ARCHIVE_KEY, JSON.stringify(next));
+  } catch (err) {
+    console.warn("[plan-results] localStorage save failed", err);
   }
 }
 

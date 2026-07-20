@@ -48,6 +48,7 @@ import {
   savePlanResults,
   type PlanResultsSnapshot,
 } from "@/lib/results/sessionSnapshot";
+import { computeAccordSignature } from "@/lib/benchmark/accordSignature";
 import {
   saveLiveSession,
   loadLiveSession,
@@ -597,9 +598,18 @@ export default function MapRenderer() {
     handPlacePulse
   );
 
+  // Diff / Compare mount their own DeckGL stacks. Leaving the main DeckGL
+  // mounted with an empty layer list still holds a WebGL context — on hosted
+  // browsers that hits context limits and blanks the map when switching back.
+  const useMainDeck =
+    activeLens === "plan" ||
+    activeLens === "heatmap" ||
+    activeLens === "territory";
+
   // Build layer list every render with fresh Layer instances from factories above.
   // Do not memoize the Layer array — deck.gl diffs by id and transfers state.
   const allLayers = (() => {
+    if (!useMainDeck) return [] as any[];
     const layers: any[] = [];
 
     if (activeLens === "plan" || activeLens === "heatmap") {
@@ -1271,6 +1281,62 @@ export default function MapRenderer() {
     revisionCycles,
   ]);
 
+  // ── Re-archive plan story when scores/report/accord arrive after complete ──
+  // Hosted runs sometimes fire `complete` before score/accord settle; local
+  // is often fast enough that a single save works.
+  useEffect(() => {
+    if (session?.status !== "committed") {
+      return;
+    }
+    const sid = sessionId ?? session?.id;
+    const st = session?.state;
+    if (!sid || !st || !currentScore) return;
+    const ui = useNegotiationUiStore.getState();
+    const snap = buildPlanResultsSnapshot({
+      sessionId: sid,
+      areaName: activeArea?.name,
+      brief: session?.brief,
+      originalScore: originalScore,
+      baselineScore: baselineScore,
+      multiagentScore: currentScore,
+      costSummary: costSummary,
+      report: currentReport,
+      groundingClean,
+      groundingWarned,
+      revisionCycles,
+      committed: committedProposals,
+      originalParcels:
+        st.original_parcels?.length > 0 ? st.original_parcels : st.parcels,
+      accordData: accordData,
+      citizenSupport:
+        completionSummary?.citizenSupport ??
+        citizenCritiques.filter((c) => c.sentiment === "support").length,
+      citizenTotal:
+        completionSummary?.citizenTotal ?? citizenCritiques.length,
+      eventLog: st.event_log,
+    });
+    savePlanResults(snap);
+  }, [
+    session?.status,
+    session?.id,
+    session?.brief,
+    session?.state,
+    sessionId,
+    currentScore,
+    originalScore,
+    baselineScore,
+    currentReport,
+    costSummary,
+    accordData,
+    committedProposals,
+    groundingClean,
+    groundingWarned,
+    revisionCycles,
+    activeArea?.name,
+    completionSummary,
+    citizenCritiques,
+  ]);
+
   // ── SSE negotiation session ─────────────────────────────────────────────
   const sseParcelsById = useMemo(() => {
     if (!activeArea) return new Map<string, import("@/lib/all_types").Parcel>();
@@ -1278,20 +1344,19 @@ export default function MapRenderer() {
     return new Map(parcels.map((p) => [p.id, p]));
   }, [activeArea]);
 
-  // ── Recompute AccordSignature whenever any of the three scores update ──
-  // Effect-based (rather than in-sink) so each setter sees a fresh view of
-  // the other two scores instead of a stale closure capture.
+  // ── Recompute AccordSignature whenever scores or session state update ──
+  // Static import — dynamic chunks have failed silently on some production hosts.
   useEffect(() => {
     if (!currentScore) {
       setAccordData(null);
       return;
     }
-    let cancelled = false;
-    import("@/lib/benchmark/accordSignature").then(({ computeAccordSignature }) => {
-      if (cancelled) return;
-      const finalState = useCityStore.getState().session?.state;
-      if (!finalState) return;
-      const groundingEvents = finalState.event_log.filter((e) => e.type === "proposal");
+    const finalState = useCityStore.getState().session?.state;
+    if (!finalState?.parcels?.length) return;
+    try {
+      const groundingEvents = finalState.event_log.filter(
+        (e) => e.type === "proposal"
+      );
       const warned = groundingEvents.filter((e) => e.grounding_warning).length;
       const clean = groundingEvents.length - warned;
       const sig = computeAccordSignature({
@@ -1302,9 +1367,17 @@ export default function MapRenderer() {
         groundingStats: { clean, warned, total: groundingEvents.length },
       });
       setAccordData(sig);
-    });
-    return () => { cancelled = true; };
-  }, [currentScore, baselineScore, originalScore]);
+    } catch (err) {
+      console.warn("[accord] compute failed", err);
+    }
+  }, [
+    currentScore,
+    baselineScore,
+    originalScore,
+    session?.state?.parcels?.length,
+    session?.status,
+    setAccordData,
+  ]);
 
   useNegotiationSession(
     sessionId,
@@ -1415,18 +1488,31 @@ export default function MapRenderer() {
       onComplete: (summary) => {
         setCompletionSummary(summary);
         setCouncilVote(null);
-        // Persist results snapshot for /plan/[sessionId] + PDF
+        // Persist results for /plan/[sessionId] even if score arrives late
+        // (hosted SSE ordering can lag behind local).
         const sid = useNegotiationUiStore.getState().sessionId;
         const st = useCityStore.getState().session?.state;
         const ui = useNegotiationUiStore.getState();
-        if (sid && st && ui.currentScore) {
+        if (sid && st) {
+          const score =
+            ui.currentScore ??
+            ({
+              total_score: 0,
+              violations: 0,
+              green_pct: 0,
+              budget_used: 0,
+              diversity_index: 0,
+              coverage_score: 0,
+              street_connectivity: 0,
+              building_density: 0,
+            } as const);
           const snap = buildPlanResultsSnapshot({
             sessionId: sid,
             areaName: activeArea?.name,
             brief: useCityStore.getState().session?.brief,
             originalScore: ui.originalScore,
             baselineScore: ui.baselineScore,
-            multiagentScore: ui.currentScore,
+            multiagentScore: score,
             costSummary: ui.costSummary,
             report: ui.currentReport,
             groundingClean: ui.groundingClean,
@@ -1444,6 +1530,11 @@ export default function MapRenderer() {
           });
           savePlanResults(snap);
           setActivePanelTab("outcomes");
+        } else {
+          console.warn(
+            "[plan-results] skip save on complete — missing session",
+            { sid: !!sid, state: !!st }
+          );
         }
         // Stay on Master Plan after commit — Difference Map only when user
         // picks it in the lens switcher (no auto slider).
@@ -1997,7 +2088,9 @@ export default function MapRenderer() {
             if (isDrawingMode) e.preventDefault();
           }}
         >
+        {useMainDeck && (
         <DeckGL
+          key={`main-deck-${activeLens}`}
           viewState={viewState}
           onViewStateChange={onViewStateChange}
           controller={drawEdit.dragIndex === null}
@@ -2058,6 +2151,7 @@ export default function MapRenderer() {
             fadeDuration={0}
           />
         </DeckGL>
+        )}
 
         {/* Stretch B — Human Council Vote (final-round multi-candidate) */}
         {councilVote && sessionId && (
