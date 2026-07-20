@@ -57,18 +57,22 @@ export interface PlanResultsSnapshot {
   citizenTotal: number;
 }
 
-export function savePlanResults(snap: PlanResultsSnapshot): void {
-  if (typeof window === "undefined") return;
-
-  // Prefer a slim payload so hosted browsers don't hit quota and silently drop
-  // the archive (plan story then shows "not found").
-  const slim: PlanResultsSnapshot = {
+function slimSnapshot(snap: PlanResultsSnapshot): PlanResultsSnapshot {
+  return {
     ...snap,
     report: snap.report ? snap.report.slice(0, 12000) : null,
     commissionStory: (snap.commissionStory ?? []).slice(0, 24),
     committed: (snap.committed ?? []).slice(0, 500),
     originalParcels: (snap.originalParcels ?? []).slice(0, 800),
   };
+}
+
+export function savePlanResults(snap: PlanResultsSnapshot): void {
+  if (typeof window === "undefined") return;
+
+  // Prefer a slim payload so hosted browsers don't hit quota and silently drop
+  // the archive (plan story then shows "not found").
+  const slim = slimSnapshot(snap);
 
   try {
     const raw = JSON.stringify(slim);
@@ -98,6 +102,53 @@ export function savePlanResults(snap: PlanResultsSnapshot): void {
   } catch (err) {
     console.warn("[plan-results] localStorage save failed", err);
   }
+
+  // Production-safe backup: Redis via API (best-effort; local still works offline)
+  try {
+    void fetch(`/api/cityloom/${encodeURIComponent(slim.sessionId)}/results`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(slim),
+      keepalive: true,
+    }).catch((err) => {
+      console.warn("[plan-results] remote save failed", err);
+    });
+  } catch (err) {
+    console.warn("[plan-results] remote save threw", err);
+  }
+}
+
+/** Browser + server (Redis) load for plan story pages. */
+export async function loadPlanResultsHybrid(
+  sessionId: string
+): Promise<PlanResultsSnapshot | null> {
+  const local = loadPlanResultsAnywhere(sessionId);
+  if (local) return local;
+
+  if (typeof window === "undefined") return null;
+  try {
+    const res = await fetch(
+      `/api/cityloom/${encodeURIComponent(sessionId)}/results`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return loadLatestPlanResults();
+    const remote = (await res.json()) as PlanResultsSnapshot;
+    if (remote?.sessionId) {
+      // Warm browser cache only (avoid re-POSTing to Redis)
+      try {
+        const raw = JSON.stringify(slimSnapshot(remote));
+        sessionStorage.setItem(KEY_PREFIX + remote.sessionId, raw);
+        sessionStorage.setItem(KEY_PREFIX + "latest", remote.sessionId);
+        localStorage.setItem(KEY_PREFIX + remote.sessionId, raw);
+      } catch {
+        /* ignore */
+      }
+      return remote;
+    }
+  } catch (err) {
+    console.warn("[plan-results] remote load failed", err);
+  }
+  return loadLatestPlanResults();
 }
 
 export interface ArchivedSessionMeta {

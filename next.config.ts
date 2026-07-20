@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
     // QWEN_API_KEY is server-side only
   },
 
-  // Security headers
+  // Security headers + avoid stale HTML/JS on hosted SAS after redeploys
   async headers() {
     return [
       {
@@ -27,6 +27,16 @@ const nextConfig: NextConfig = {
           { key: "Access-Control-Allow-Origin", value: "*" },
           { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
           { key: "Access-Control-Allow-Headers", value: "Content-Type" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
         ],
       },
     ];

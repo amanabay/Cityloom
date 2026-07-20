@@ -27,10 +27,19 @@ export function useMapScene(state: CityState | null) {
   // breaks when a layer is conditionally dropped (lens switch finalizes it)
   // then re-added: `assert(!this.internalState)` → "deck.gl: assertion failed".
   const features = useMemo(() => {
-    if (!state || state.parcels.length === 0) return null;
+    if (!state) return null;
+    // After commit, prefer live parcels; if sanitize drops all (or state is
+    // thin after a hosted remount), fall back to original OSM footprints.
+    const sources =
+      state.parcels?.length > 0
+        ? state.parcels
+        : state.original_parcels?.length > 0
+          ? state.original_parcels
+          : [];
+    if (sources.length === 0) return null;
 
     const out = [];
-    for (const p of state.parcels) {
+    for (const p of sources) {
       const geometry = sanitizePolygonGeometry(p.geometry);
       if (!geometry) continue;
       out.push({
@@ -46,8 +55,31 @@ export function useMapScene(state: CityState | null) {
         },
       });
     }
+    // Second pass: if live parcels all failed sanitize, try originals
+    if (
+      out.length === 0 &&
+      state.parcels?.length > 0 &&
+      state.original_parcels?.length > 0
+    ) {
+      for (const p of state.original_parcels) {
+        const geometry = sanitizePolygonGeometry(p.geometry);
+        if (!geometry) continue;
+        out.push({
+          type: "Feature" as const,
+          geometry,
+          properties: {
+            id: p.id,
+            type: p.type,
+            height: safeElevation(p.height, 2),
+            owner: p.owner,
+            locked: p.locked,
+            kind: "parcel",
+          },
+        });
+      }
+    }
     return out.length > 0 ? out : null;
-  }, [state?.parcels, parcelSig]);
+  }, [state?.parcels, state?.original_parcels, parcelSig]);
 
   if (!features) {
     return { layers: [] as GeoJsonLayer[] };

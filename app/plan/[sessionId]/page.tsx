@@ -4,8 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  loadPlanResultsAnywhere,
-  loadLatestPlanResults,
+  loadPlanResultsHybrid,
   type PlanResultsSnapshot,
 } from "@/lib/results/sessionSnapshot";
 import {
@@ -64,16 +63,15 @@ export default function PlanOutcomesPage() {
   const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
-    let found = loadPlanResultsAnywhere(sessionId);
-    // Hosted: user may open /plan from another tab after archive settled
-    if (!found) {
-      found = loadLatestPlanResults();
-      if (found && found.sessionId !== sessionId) {
-        // Prefer exact id; only fall back when exact miss (stale URL)
-        found = loadPlanResultsAnywhere(sessionId) ?? found;
-      }
-    }
-    setSnap(found);
+    let cancelled = false;
+    (async () => {
+      // localStorage first, then Redis-backed API (production-safe)
+      const found = await loadPlanResultsHybrid(sessionId);
+      if (!cancelled) setSnap(found);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
   /** Return to map with camera/session restore (not default city). */

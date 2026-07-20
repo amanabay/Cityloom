@@ -601,10 +601,20 @@ export default function MapRenderer() {
   // Diff / Compare mount their own DeckGL stacks. Leaving the main DeckGL
   // mounted with an empty layer list still holds a WebGL context — on hosted
   // browsers that hits context limits and blanks the map when switching back.
-  const useMainDeck =
-    activeLens === "plan" ||
-    activeLens === "heatmap" ||
-    activeLens === "territory";
+  const overlayLens =
+    activeLens === "beforeafter" || activeLens === "baseline_vs";
+  const useMainDeck = !overlayLens;
+
+  // Bump epoch only when *returning* from an overlay lens so the main deck
+  // gets a clean WebGL context without remounting on every plan↔heatmap switch.
+  const wasOverlayRef = useRef(false);
+  const [deckEpoch, setDeckEpoch] = useState(0);
+  useEffect(() => {
+    if (wasOverlayRef.current && !overlayLens) {
+      setDeckEpoch((n) => n + 1);
+    }
+    wasOverlayRef.current = overlayLens;
+  }, [overlayLens]);
 
   // Build layer list every render with fresh Layer instances from factories above.
   // Do not memoize the Layer array — deck.gl diffs by id and transfers state.
@@ -613,7 +623,9 @@ export default function MapRenderer() {
     const layers: any[] = [];
 
     if (activeLens === "plan" || activeLens === "heatmap") {
-      if (!isCommitted) layers.push(...ingestedLayers);
+      // Always keep a footprint substrate after commit so the map never goes
+      // empty if the proposal overlay is still building (hosted race).
+      layers.push(...ingestedLayers);
       layers.push(...drawPreviewLayers);
       if (areaOverlay) layers.push(areaOverlay);
       layers.push(...baseLayers);
@@ -623,6 +635,7 @@ export default function MapRenderer() {
       layers.push(...volumetricLayers);
       if (handPlaceLayer) layers.push(handPlaceLayer);
     } else if (activeLens === "territory") {
+      layers.push(...ingestedLayers);
       layers.push(...drawPreviewLayers);
       layers.push(...baseLayers);
       layers.push(...agentTerritoryLayers);
@@ -2090,7 +2103,7 @@ export default function MapRenderer() {
         >
         {useMainDeck && (
         <DeckGL
-          key={`main-deck-${activeLens}`}
+          key={`main-deck-${deckEpoch}`}
           viewState={viewState}
           onViewStateChange={onViewStateChange}
           controller={drawEdit.dragIndex === null}
