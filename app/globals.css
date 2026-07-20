@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+/*
+ * Cityloom design tokens — "civic night glass".
+ *
+ * Near-black / deep navy surfaces with translucent frosted panels over the
+ * map. Foreground is cool paper white. Amber --accent is reserved for
+ * citation / grounded data tags and primary focus rings. State colors are
+ * surveyor's redline (--redline) and survey green (--survey-green).
+ *
+ * Agent identity colors and parcel land-use ramps live in
+ * components/map/constants.ts — do not fold them into these chrome tokens.
+ */
+:root {
+  --background: #070b12;
+  --foreground: #e8ecf4;
+  --muted: #8b95a8;
+  --accent: #d6a24c;
+  --accent-foreground: #0a0e16;
+  --border: rgba(120, 160, 220, 0.14);
+  --redline: #c1432b;
+  --survey-green: #4c7a5e;
+
+  /* Glass surfaces — used with backdrop-filter via .glass-panel */
+  --surface-1: rgba(12, 18, 28, 0.78);
+  --surface-2: rgba(18, 28, 42, 0.82);
+  --surface-3: rgba(28, 42, 62, 0.88);
+  --surface-overlay: rgba(0, 0, 0, 0.55);
+
+  /* Opaque fallbacks for SVG / canvas where alpha is awkward */
+  --surface-1-solid: #0c121c;
+  --surface-2-solid: #121c2a;
+  --surface-3-solid: #1c2a3e;
+
+  /* Text ramp */
+  --text-primary: #e8ecf4;
+  --text-secondary: #c4cad6;
+  --text-muted: var(--muted);
+  --text-low: #5c6678;
+
+  /* Display font loaded via <link> tag (not next/font/google) */
+  --font-big-shoulders: "Big Shoulders";
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-redline: var(--redline);
+  --color-survey: var(--survey-green);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --font-sans: var(--font-ibm-plex-sans);
+  --font-mono: var(--font-ibm-plex-mono);
+  --font-display: var(--font-big-shoulders);
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ibm-plex-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Display face for civic-industrial headers */
+.font-display {
+  font-family: var(--font-big-shoulders), var(--font-ibm-plex-sans), sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* Frosted glass panel — primary chrome surface over the map */
+.glass-panel {
+  background: var(--surface-1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.glass-panel-strong {
+  background: var(--surface-2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* deck.gl canvas fills available space */
+.deck-canvas-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.deck-canvas-wrapper > div {
+  position: absolute !important;
+  inset: 0;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 160, 220, 0.22);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/*
+ * Global focus ring — high-contrast amber against night glass.
+ */
+:where(button, [role="button"], a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Plan page print: hide chrome, keep summary readable */
+@media print {
+  .print\:hidden {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .glass-panel,
+  .glass-panel-strong {
+    background: white !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #ddd !important;
+  }
+}

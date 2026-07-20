@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="Cityloom">
+  <title>Cityloom</title>
+  <!-- App mark: four overlapping agent diamonds on blueprint ink (no wordmark) -->
+  <defs>
+    <clipPath id="markClip">
+      <rect width="300" height="300" rx="54"/>
+    </clipPath>
+  </defs>
+  <rect width="300" height="300" rx="54" fill="#16324F"/>
+  <g clip-path="url(#markClip)">
+    <!-- Blueprint grid -->
+    <g stroke="#2a4a70" stroke-width="0.5" opacity="0.5" fill="none">
+      <line x1="30" y1="0" x2="30" y2="300"/>
+      <line x1="60" y1="0" x2="60" y2="300"/>
+      <line x1="90" y1="0" x2="90" y2="300"/>
+      <line x1="120" y1="0" x2="120" y2="300"/>
+      <line x1="150" y1="0" x2="150" y2="300"/>
+      <line x1="180" y1="0" x2="180" y2="300"/>
+      <line x1="210" y1="0" x2="210" y2="300"/>
+      <line x1="240" y1="0" x2="240" y2="300"/>
+      <line x1="270" y1="0" x2="270" y2="300"/>
+      <line x1="0" y1="30" x2="300" y2="30"/>
+      <line x1="0" y1="60" x2="300" y2="60"/>
+      <line x1="0" y1="90" x2="300" y2="90"/>
+      <line x1="0" y1="120" x2="300" y2="120"/>
+      <line x1="0" y1="150" x2="300" y2="150"/>
+      <line x1="0" y1="180" x2="300" y2="180"/>
+      <line x1="0" y1="210" x2="300" y2="210"/>
+      <line x1="0" y1="240" x2="300" y2="240"/>
+      <line x1="0" y1="270" x2="300" y2="270"/>
+    </g>
+    <!-- Four agent diamonds (screen-blend like the source mark) -->
+    <g style="isolation:isolate">
+      <rect x="57" y="57" width="110" height="110" rx="10" fill="#E0A83E" fill-opacity="0.88"
+            transform="rotate(45 112 112)" style="mix-blend-mode:screen"/>
+      <rect x="133" y="57" width="110" height="110" rx="10" fill="#4F94D4" fill-opacity="0.88"
+            transform="rotate(45 188 112)" style="mix-blend-mode:screen"/>
+      <rect x="57" y="133" width="110" height="110" rx="10" fill="#3E8768" fill-opacity="0.88"
+            transform="rotate(45 112 188)" style="mix-blend-mode:screen"/>
+      <rect x="133" y="133" width="110" height="110" rx="10" fill="#C06E90" fill-opacity="0.88"
+            transform="rotate(45 188 188)" style="mix-blend-mode:screen"/>
+    </g>
+  </g>
+</svg>
