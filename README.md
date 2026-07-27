@@ -25,6 +25,7 @@ is an event in the transcript and replay.
 
 | | |
 |---|---|
+| **Demo video** | **[Watch on YouTube](https://youtu.be/sQXvvdZNzI0)** |
 | **App** | **[http://cityloom.duckdns.org](http://cityloom.duckdns.org)** |
 | **Health** | [http://cityloom.duckdns.org/api/health](http://cityloom.duckdns.org/api/health) |
 | **Host** | Alibaba Cloud Simple Application Server (Docker + Nginx + Redis) |
